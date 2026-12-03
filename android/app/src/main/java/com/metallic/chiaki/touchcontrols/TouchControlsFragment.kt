@@ -6,11 +6,13 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.OnBackPressedCallback
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import com.metallic.chiaki.databinding.FragmentControlsBinding
 import com.metallic.chiaki.lib.ControllerState
+import com.metallic.chiaki.stream.StreamActivity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -44,6 +46,8 @@ class DefaultTouchControlsFragment : TouchControlsFragment()
 {
 	private var _binding: FragmentControlsBinding? = null
 	private val binding get() = _binding!!
+	private var wheelMode = true
+	private var controlsEditor: ControlsEditor? = null
 
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
 		FragmentControlsBinding.inflate(inflater, container, false).let {
@@ -76,10 +80,55 @@ class DefaultTouchControlsFragment : TouchControlsFragment()
 			(Short.MAX_VALUE * f).toInt().toShort()
 		}
 
-		binding.leftAnalogStickView.stateChangedCallback = { ownControllerState = ownControllerState.copy().apply {
-			leftX = quantizeStick(it.x)
-			leftY = quantizeStick(it.y)
-		}}
+		binding.leftAnalogStickView.stateChangedCallback = {
+			if(!wheelMode) ownControllerState = ownControllerState.copy().apply {
+				leftX = quantizeStick(it.x)
+				leftY = quantizeStick(it.y)
+			}
+		}
+
+		val wheelPrefs = requireContext().getSharedPreferences("wheel_controls", 0)
+		wheelMode = wheelPrefs.getBoolean("enabled", true)
+		binding.steeringWheelView.steeringChanged = { axis ->
+			if(wheelMode) ownControllerState = ownControllerState.copy().apply {
+				leftX = axis
+				leftY = 0
+			}
+		}
+		fun updateMode() {
+			binding.steeringWheelView.reset()
+			binding.steeringWheelView.visibility = if(wheelMode) View.VISIBLE else View.GONE
+			binding.leftAnalogStickView.visibility = if(wheelMode) View.GONE else View.VISIBLE
+			ownControllerState = ownControllerState.copy().apply { leftX = 0; leftY = 0 }
+		}
+		binding.steeringModeButton.setOnClickListener {
+			wheelMode = !wheelMode
+			wheelPrefs.edit().putBoolean("enabled", wheelMode).apply()
+			updateMode()
+		}
+		updateMode()
+		controlsEditor = ControlsEditor(
+			binding,
+			requireContext().getSharedPreferences("wheel_layout", 0),
+			{
+				binding.steeringWheelView.reset()
+				ownControllerState = ControllerState()
+			},
+			{ (activity as? StreamActivity)?.showVideoOptions() }
+		)
+		requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner,
+			object : OnBackPressedCallback(true) {
+				override fun handleOnBackPressed() {
+					if (controlsEditor?.finishMove() == true)
+						return
+					isEnabled = false
+					try {
+						requireActivity().onBackPressedDispatcher.onBackPressed()
+					} finally {
+						isEnabled = true
+					}
+				}
+			})
 
 		binding.rightAnalogStickView.stateChangedCallback = { ownControllerState = ownControllerState.copy().apply {
 			rightX = quantizeStick(it.x)
@@ -87,8 +136,17 @@ class DefaultTouchControlsFragment : TouchControlsFragment()
 		}}
 
 		onScreenControlsEnabled?.observe(viewLifecycleOwner, Observer {
+			if(!it) binding.steeringWheelView.reset()
 			view.visibility = if(it) View.VISIBLE else View.GONE
 		})
+	}
+
+	override fun onDestroyView() {
+		controlsEditor?.finishMove()
+		controlsEditor = null
+		binding.steeringWheelView.reset()
+		_binding = null
+		super.onDestroyView()
 	}
 
 	private fun dpadStateChanged(direction: DPadView.Direction?)

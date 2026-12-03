@@ -27,6 +27,7 @@ import com.metallic.chiaki.common.ext.viewModelFactory
 import com.metallic.chiaki.databinding.ActivityStreamBinding
 import com.metallic.chiaki.lib.ConnectInfo
 import com.metallic.chiaki.lib.ConnectVideoProfile
+import com.metallic.chiaki.lib.ControllerState
 import com.metallic.chiaki.session.*
 import com.metallic.chiaki.touchcontrols.DefaultTouchControlsFragment
 import com.metallic.chiaki.touchcontrols.TouchControlsFragment
@@ -110,9 +111,14 @@ class StreamActivity : AppCompatActivity()
 			showOverlay()
 		}
 
-		binding.displayModeToggle.addOnButtonCheckedListener { _, _, _ ->
-			adjustStreamViewAspect()
-			showOverlay()
+		val displayMode = getPreferences(MODE_PRIVATE)
+		binding.displayModeToggle.check(displayMode.getInt("display_mode", R.id.display_mode_normal_button))
+		binding.displayModeToggle.addOnButtonCheckedListener { _, id, checked ->
+			if(checked)
+			{
+				displayMode.edit().putInt("display_mode", id).apply()
+				adjustStreamViewAspect()
+			}
 		}
 
 		//viewModel.session.attachToTextureView(textureView)
@@ -137,19 +143,33 @@ class StreamActivity : AppCompatActivity()
 	}
 
 	private var controlsJob: Job? = null
+	private var touchpadJob: Job? = null
+	private var controlsState = ControllerState()
+	private var touchpadState = ControllerState()
 
 	override fun onAttachFragment(fragment: Fragment)
 	{
 		super.onAttachFragment(fragment)
 		if(fragment is TouchControlsFragment)
 		{
-			controlsJob?.cancel()
-			controlsJob = fragment.controllerState
-				.onEach { viewModel.input.touchControllerState = it }
-				.launchIn(lifecycleScope)
 			fragment.onScreenControlsEnabled = viewModel.onScreenControlsEnabled
 			if(fragment is TouchpadOnlyFragment)
+			{
 				fragment.touchpadOnlyEnabled = viewModel.touchpadOnlyEnabled
+				touchpadJob?.cancel()
+				touchpadJob = fragment.controllerState.onEach {
+					touchpadState = it
+					viewModel.input.touchControllerState = controlsState or touchpadState
+				}.launchIn(lifecycleScope)
+			}
+			else
+			{
+				controlsJob?.cancel()
+				controlsJob = fragment.controllerState.onEach {
+					controlsState = it
+					viewModel.input.touchControllerState = controlsState or touchpadState
+				}.launchIn(lifecycleScope)
+			}
 		}
 	}
 
@@ -170,6 +190,7 @@ class StreamActivity : AppCompatActivity()
 	{
 		super.onDestroy()
 		controlsJob?.cancel()
+		touchpadJob?.cancel()
 	}
 
 	private fun reconnect()
@@ -343,6 +364,48 @@ class StreamActivity : AppCompatActivity()
 	}
 
 	private fun adjustStreamViewAspect() = adjustSurfaceViewAspect()
+
+	internal fun showVideoOptions()
+	{
+		MaterialAlertDialogBuilder(this)
+			.setTitle("Pantalla y resolución")
+			.setItems(arrayOf("Modo de pantalla", "Resolución de la próxima conexión")) { _, option ->
+				if(option == 0)
+					showDisplayModes()
+				else
+					showResolutionOptions()
+			}
+			.setNegativeButton("Cerrar", null)
+			.show()
+	}
+
+	private fun showDisplayModes()
+	{
+		val ids = intArrayOf(R.id.display_mode_normal_button, R.id.display_mode_zoom_button,
+			R.id.display_mode_stretch_button)
+		MaterialAlertDialogBuilder(this)
+			.setTitle("Modo de pantalla")
+			.setSingleChoiceItems(arrayOf("Ajustar", "Llenar (recorta la imagen)", "Estirar"),
+				ids.indexOf(binding.displayModeToggle.checkedButtonId)) { _, index ->
+				binding.displayModeToggle.check(ids[index])
+			}
+			.setPositiveButton("Listo", null)
+			.show()
+	}
+
+	private fun showResolutionOptions()
+	{
+		val preferences = Preferences(this)
+		val resolutions = Preferences.Resolution.values()
+		MaterialAlertDialogBuilder(this)
+			.setTitle("Resolución de la próxima conexión")
+			.setSingleChoiceItems(resolutions.map { it.value }.toTypedArray(),
+				resolutions.indexOf(preferences.resolution)) { _, index ->
+				preferences.resolution = resolutions[index]
+			}
+			.setPositiveButton("Listo", null)
+			.show()
+	}
 
 	override fun dispatchKeyEvent(event: KeyEvent) = viewModel.input.dispatchKeyEvent(event) || super.dispatchKeyEvent(event)
 	override fun onGenericMotionEvent(event: MotionEvent) = viewModel.input.onGenericMotionEvent(event) || super.onGenericMotionEvent(event)

@@ -1,0 +1,38 @@
+{
+  "base": "43728af2e639fecb8a7af1cd68c29820a40de973",
+  "upstream": "https://github.com/chiaki-ng/chiaki-ng.git",
+  "files": [
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/stream/StreamActivity.kt",
+      "sha256": "d0a2b9596daf277e0adeddda27e8fdd68818d33c1411c9cf7258e24b900aff1c"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/AnalogStickView.kt",
+      "sha256": "6f7864bc6c858aa6a271481eae29705b2ce4dbcbe5f567ffc6dca871919b5978"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/ControlsEditor.kt",
+      "sha256": "d19dc7e0335e953e3c63d348179070019ef80dfdddd0054cc336c3ba7d3f2919"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/SteeringWheelView.kt",
+      "sha256": "9aa17dbe3ae8bd2d525651ae3ebd4f9798fa2224dca136a74349de8c0de36f3f"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/TouchControlsFragment.kt",
+      "sha256": "694f132bf949626da54ca3605ea61cf0a3a3258f87f12fecb4885dbec1fcb754"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/TouchTracker.kt",
+      "sha256": "411e6478542c7ddb125970e835b3e4c34d15a260e77c425bd8ed9b4be4792928"
+    },
+    {
+      "path": "android/app/src/main/res/layout/fragment_controls.xml",
+      "sha256": "aff2cd19ce2f2ddc4d19a4d8c533ce941516a2bc55a1245ea56d0c7eded2b7a9"
+    },
+    {
+      "path": "android/app/src/main/res/values/strings.xml",
+      "sha256": "5488f66481475aecfa6c454adc760160877108e21f591aa194b74f28e20507b2"
+    }
+  ]
+}

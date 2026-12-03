@@ -31,6 +31,12 @@ class AnalogStickView @JvmOverloads constructor(
 		}
 
 	var stateChangedCallback: ((Vector) -> Unit)? = null
+	var deadZone: Float = 0f
+		set(value)
+		{
+			field = value.coerceIn(0f, 0.99f)
+			updateState(touchTracker.currentPosition)
+		}
 
 	private val touchTracker = TouchTracker().also {
 		it.positionChangedCallback = this::updateState
@@ -103,7 +109,8 @@ class AnalogStickView @JvmOverloads constructor(
 					dirNormalized / abs(dirNormalized.x)
 				else
 					dirNormalized / abs(dirNormalized.y)
-			state = dirBoxNormalized * strength
+			val outputStrength = ((strength - deadZone) / (1f - deadZone)).coerceIn(0f, 1f)
+			state = dirBoxNormalized * outputStrength
 		}
 		else
 		{
@@ -116,6 +123,8 @@ class AnalogStickView @JvmOverloads constructor(
 
 	override fun onTouchEvent(event: MotionEvent): Boolean
 	{
+		if(event.actionMasked == MotionEvent.ACTION_DOWN)
+			requestUnbufferedDispatch(event)
 		touchTracker.touchEvent(event)
 		return true
 	}
