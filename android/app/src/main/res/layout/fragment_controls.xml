@@ -2,10 +2,11 @@
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:clipChildren="false"
+    android:clipToPadding="false"
     tools:ignore="RtlHardcoded,RtlSymmetry">
 
     <com.metallic.chiaki.touchcontrols.ControlsBackgroundView
@@ -19,17 +20,93 @@
         app:layout_constraintGuide_percent="0.5"
         android:orientation="vertical" />
 
-    <Button
-        android:id="@+id/editControlsButton"
+    <!-- =============================================================== -->
+    <!-- FLOATING GLASSMORPHIC TOP HUD PILL                              -->
+    <!-- =============================================================== -->
+    <LinearLayout
+        android:id="@+id/hudTopBar"
         android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:layout_marginTop="4dp"
-        android:translationZ="12dp"
-        android:text="@string/wheel_edit_controls"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_height="38dp"
+        android:layout_marginTop="6dp"
+        android:translationZ="16dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:background="@drawable/bg_hud_pill"
+        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent">
 
+        <TextView
+            android:id="@+id/steeringModeButton"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:gravity="center"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
+            android:background="@drawable/bg_hud_chip_active"
+            android:text="Volante"
+            android:textColor="#E0F2FE"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/visualEditButton"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_marginStart="6dp"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:background="@drawable/bg_hud_chip_idle"
+            android:text="Mover HUD"
+            android:textColor="#F1F5F9"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/editControlsButton"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_marginStart="6dp"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:background="@drawable/bg_hud_chip_idle"
+            android:text="@string/wheel_edit_controls"
+            android:textColor="#F1F5F9"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/telemetryBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="4dp"
+            android:fontFamily="monospace"
+            android:text="60 FPS"
+            android:textColor="#6EE7B7"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/collapseHudButton"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="2dp"
+            android:gravity="center"
+            android:background="@drawable/bg_hud_chip_idle"
+            android:text="−"
+            android:textColor="#CBD5E1"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- =============================================================== -->
+    <!-- ANALOG STICKS (LEFT NORMAL STICK & RIGHT CAMERA STICK)          -->
+    <!-- =============================================================== -->
     <com.metallic.chiaki.touchcontrols.AnalogStickView
         android:id="@+id/leftAnalogStickView"
         android:layout_width="0dp"
@@ -41,25 +118,7 @@
         app:radius="@dimen/control_analog_stick_radius"
         app:handleRadius="@dimen/control_analog_stick_handle_radius"
         app:drawableBase="@drawable/control_analog_stick_base"
-        app:drawableHandle="@drawable/control_analog_stick_handle"
-        />
-
-    <com.metallic.chiaki.touchcontrols.SteeringWheelView
-        android:id="@+id/steeringWheelView"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintRight_toLeftOf="@id/centerGuideline"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/dpadView" />
-
-    <Button
-        android:id="@+id/steeringModeButton"
-        android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:text="Wheel / Stick"
-        app:layout_constraintLeft_toRightOf="@id/dpadView"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:drawableHandle="@drawable/control_analog_stick_handle" />
 
     <com.metallic.chiaki.touchcontrols.AnalogStickView
         android:id="@+id/rightAnalogStickView"
@@ -72,29 +131,64 @@
         app:radius="@dimen/control_analog_stick_radius"
         app:handleRadius="@dimen/control_analog_stick_handle_radius"
         app:drawableBase="@drawable/control_analog_stick_base"
-        app:drawableHandle="@drawable/control_analog_stick_handle"
-        />
+        app:drawableHandle="@drawable/control_analog_stick_handle" />
 
+    <!-- =============================================================== -->
+    <!-- VIRTUAL STEERING WHEEL (POSITIONED CLEAR OF BOTTOM-LEFT MINIMAP)-->
+    <!-- =============================================================== -->
+    <com.metallic.chiaki.touchcontrols.SteeringWheelView
+        android:id="@+id/steeringWheelView"
+        android:layout_width="216dp"
+        android:layout_height="216dp"
+        android:layout_marginLeft="136dp"
+        android:layout_marginBottom="8dp"
+        app:layout_constraintLeft_toLeftOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!-- =============================================================== -->
+    <!-- PROGRESSIVE ANALOG PEDALS (OPTIONAL L2 BRAKE & R2 GAS)          -->
+    <!-- =============================================================== -->
+    <com.metallic.chiaki.touchcontrols.AnalogPedalView
+        android:id="@+id/gasPedalView"
+        android:layout_width="50dp"
+        android:layout_height="156dp"
+        android:layout_marginRight="14dp"
+        android:layout_marginBottom="14dp"
+        app:layout_constraintRight_toRightOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <com.metallic.chiaki.touchcontrols.AnalogPedalView
+        android:id="@+id/brakePedalView"
+        android:layout_width="46dp"
+        android:layout_height="134dp"
+        android:layout_marginRight="10dp"
+        android:layout_marginBottom="14dp"
+        app:layout_constraintRight_toLeftOf="@id/gasPedalView"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!-- =============================================================== -->
+    <!-- TOUCHPAD, DPAD, FACE BUTTONS & TRIGGERS                         -->
+    <!-- =============================================================== -->
     <com.metallic.chiaki.touchcontrols.TouchpadView
         android:id="@+id/touchpadView"
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:drawableIdle="@drawable/control_touchpad"
         app:drawablePressed="@drawable/control_touchpad_pressed"
-        android:layout_marginTop="32dp"
+        android:layout_marginTop="48dp"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintWidth_max="300dp"
+        app:layout_constraintWidth_max="260dp"
         app:layout_constraintDimensionRatio="1920:942"
         app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintLeft_toLeftOf="parent"/>
+        app:layout_constraintLeft_toLeftOf="parent" />
 
     <com.metallic.chiaki.touchcontrols.DPadView
         android:id="@+id/dpadView"
-        android:layout_width="160dp"
-        android:layout_height="160dp"
-        android:padding="16dp"
-        android:layout_marginLeft="16dp"
-        android:layout_marginBottom="16dp"
+        android:layout_width="144dp"
+        android:layout_height="144dp"
+        android:padding="14dp"
+        android:layout_marginLeft="12dp"
+        android:layout_marginBottom="40dp"
         app:layout_constraintLeft_toLeftOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />
@@ -106,8 +200,8 @@
         app:layout_constraintRight_toRightOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
-        android:layout_marginBottom="32dp"
-        android:layout_marginRight="32dp" />
+        android:layout_marginBottom="64dp"
+        android:layout_marginRight="118dp" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/crossButtonView"
@@ -121,7 +215,7 @@
         app:drawablePressed="@drawable/control_button_cross_pressed"
         app:layout_constraintLeft_toLeftOf="@id/faceButtonsLayout"
         app:layout_constraintRight_toRightOf="@id/faceButtonsLayout"
-        app:layout_constraintBottom_toBottomOf="@id/faceButtonsLayout"/>
+        app:layout_constraintBottom_toBottomOf="@id/faceButtonsLayout" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/moonButtonView"
@@ -135,7 +229,7 @@
         app:drawablePressed="@drawable/control_button_moon_pressed"
         app:layout_constraintRight_toRightOf="@id/faceButtonsLayout"
         app:layout_constraintTop_toTopOf="@id/faceButtonsLayout"
-        app:layout_constraintBottom_toBottomOf="@id/faceButtonsLayout"/>
+        app:layout_constraintBottom_toBottomOf="@id/faceButtonsLayout" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/pyramidButtonView"
@@ -149,7 +243,7 @@
         app:drawablePressed="@drawable/control_button_pyramid_pressed"
         app:layout_constraintLeft_toLeftOf="@id/faceButtonsLayout"
         app:layout_constraintRight_toRightOf="@id/faceButtonsLayout"
-        app:layout_constraintTop_toTopOf="@id/faceButtonsLayout"/>
+        app:layout_constraintTop_toTopOf="@id/faceButtonsLayout" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/boxButtonView"
@@ -165,44 +259,40 @@
         app:layout_constraintTop_toTopOf="@id/faceButtonsLayout"
         app:layout_constraintBottom_toBottomOf="@id/faceButtonsLayout" />
 
-
-
-
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/l3ButtonView"
-        android:layout_width="64dp"
-        android:layout_height="64dp"
+        android:layout_width="58dp"
+        android:layout_height="58dp"
         app:drawableIdle="@drawable/control_button_l3"
         app:drawablePressed="@drawable/control_button_l3_pressed"
         app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"/>
+        app:layout_constraintBottom_toBottomOf="parent" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/r3ButtonView"
-        android:layout_width="64dp"
-        android:layout_height="64dp"
+        android:layout_width="58dp"
+        android:layout_height="58dp"
+        android:layout_marginRight="122dp"
         app:drawableIdle="@drawable/control_button_r3"
         app:drawablePressed="@drawable/control_button_r3_pressed"
         app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"/>
-
+        app:layout_constraintBottom_toBottomOf="parent" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/psButtonView"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
         android:padding="8dp"
         app:drawableIdle="@drawable/control_button_home"
         app:drawablePressed="@drawable/control_button_home_pressed"
         app:layout_constraintLeft_toLeftOf="parent"
         app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"/>
-
+        app:layout_constraintBottom_toBottomOf="parent" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/l2ButtonView"
-        android:layout_width="88dp"
-        android:layout_height="80dp"
+        android:layout_width="86dp"
+        android:layout_height="76dp"
         android:paddingTop="8dp"
         android:paddingBottom="8dp"
         android:paddingRight="8dp"
@@ -210,35 +300,35 @@
         app:drawableIdle="@drawable/control_button_l2"
         app:drawablePressed="@drawable/control_button_l2_pressed"
         app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintTop_toTopOf="parent"/>
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/l1ButtonView"
-        android:layout_width="80dp"
-        android:layout_height="80dp"
+        android:layout_width="78dp"
+        android:layout_height="76dp"
         android:padding="8dp"
-        android:layout_marginTop="32dp"
+        android:layout_marginTop="28dp"
         android:layout_marginLeft="40dp"
         app:drawableIdle="@drawable/control_button_l1"
         app:drawablePressed="@drawable/control_button_l1_pressed"
         app:layout_constraintLeft_toLeftOf="parent"
-        app:layout_constraintTop_toTopOf="parent"/>
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/shareButtonView"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
         android:padding="8dp"
-        android:layout_marginLeft="32dp"
+        android:layout_marginLeft="24dp"
         app:drawableIdle="@drawable/control_button_share"
         app:drawablePressed="@drawable/control_button_share_pressed"
         app:layout_constraintLeft_toRightOf="@id/l2ButtonView"
-        app:layout_constraintTop_toTopOf="parent"/>
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/r2ButtonView"
-        android:layout_width="88dp"
-        android:layout_height="80dp"
+        android:layout_width="86dp"
+        android:layout_height="76dp"
         android:paddingTop="8dp"
         android:paddingRight="16dp"
         android:paddingLeft="8dp"
@@ -246,26 +336,26 @@
         app:drawableIdle="@drawable/control_button_r2"
         app:drawablePressed="@drawable/control_button_r2_pressed"
         app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintTop_toTopOf="parent"/>
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/r1ButtonView"
-        android:layout_width="80dp"
-        android:layout_height="80dp"
+        android:layout_width="78dp"
+        android:layout_height="76dp"
         android:padding="8dp"
-        android:layout_marginTop="32dp"
+        android:layout_marginTop="28dp"
         android:layout_marginRight="40dp"
         app:drawableIdle="@drawable/control_button_r1"
         app:drawablePressed="@drawable/control_button_r1_pressed"
         app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintTop_toTopOf="parent"/>
+        app:layout_constraintTop_toTopOf="parent" />
 
     <com.metallic.chiaki.touchcontrols.ButtonView
         android:id="@+id/optionsButtonView"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
         android:padding="8dp"
-        android:layout_marginRight="32dp"
+        android:layout_marginRight="24dp"
         app:drawableIdle="@drawable/control_button_options"
         app:drawablePressed="@drawable/control_button_options_pressed"
         app:layout_constraintRight_toLeftOf="@id/r2ButtonView"

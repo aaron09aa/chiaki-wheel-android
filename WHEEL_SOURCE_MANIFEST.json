@@ -1,38 +1,108 @@
 {
   "base": "43728af2e639fecb8a7af1cd68c29820a40de973",
   "upstream": "https://github.com/chiaki-ng/chiaki-ng.git",
+  "release": "v2.0",
+  "hash_format": "SHA-256; text uses LF line endings",
   "files": [
     {
+      "path": "android/app/src/main/cpp/chiaki-jni.c",
+      "sha256": "aead7364f7cce1cbe472cb75d074d8355d23df34dd7f4473dd2127ae0d203af6"
+    },
+    {
+      "path": "android/app/src/main/cpp/video-decoder.c",
+      "sha256": "69eafffc108467ce312f048b53f50f65697771b8a89f4674a1746eccf739db84"
+    },
+    {
+      "path": "android/app/src/main/cpp/video-decoder.h",
+      "sha256": "8452563e7d74c031d24b0ed09da5ba77f5cee35fbc383b7892f8c766da077856"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/lib/Chiaki.kt",
+      "sha256": "1a43a7f5fac96c79446c5926ccec7d24b346e06bd64fdee4319b2a6d41e299f2"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/session/StreamInput.kt",
+      "sha256": "72bd1b02ae808ba69a1367b3e64ce81ed93135471ae11da622d2983ae1497478"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/session/StreamSession.kt",
+      "sha256": "15bf0a4330a3db1c49621b44e8a1605fd870323a092ffa87ee45611b9bc8571c"
+    },
+    {
       "path": "android/app/src/main/java/com/metallic/chiaki/stream/StreamActivity.kt",
-      "sha256": "d0a2b9596daf277e0adeddda27e8fdd68818d33c1411c9cf7258e24b900aff1c"
+      "sha256": "32ef58151a86045bcbb6c6a34ec0a81dfcaf0b86171eb09ee3e27863921899fd"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/AnalogPedalView.kt",
+      "sha256": "06451108e4742f88594604be70f0d0707c1c2ff788d8f4a421c047465f50aa39"
     },
     {
       "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/AnalogStickView.kt",
-      "sha256": "6f7864bc6c858aa6a271481eae29705b2ce4dbcbe5f567ffc6dca871919b5978"
+      "sha256": "f102e4a1ac5d81ae29fa3cf28e2dcf980cf3fedfa1fbc5889e49702cf6c8593b"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/ButtonView.kt",
+      "sha256": "9cae967370ae97b2c87f9ffd719015137f13e016e1fb0ac7e715679e53a2bc6f"
     },
     {
       "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/ControlsEditor.kt",
-      "sha256": "d19dc7e0335e953e3c63d348179070019ef80dfdddd0054cc336c3ba7d3f2919"
+      "sha256": "e2e2107c6d35e1612b330dccaeb4743e007d7bdbbc3eab18b1d3b02bfd8c88a5"
     },
     {
       "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/SteeringWheelView.kt",
-      "sha256": "9aa17dbe3ae8bd2d525651ae3ebd4f9798fa2224dca136a74349de8c0de36f3f"
+      "sha256": "8ceec87e09c7b64a194fcb8bc79ee6615f692bd841f368e5af0f46b3d45782b8"
     },
     {
       "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/TouchControlsFragment.kt",
-      "sha256": "694f132bf949626da54ca3605ea61cf0a3a3258f87f12fecb4885dbec1fcb754"
+      "sha256": "2903fb871bff757d03d40b52e77aa64e636481d744de6367b38e681f1a447d9b"
     },
     {
       "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/TouchTracker.kt",
-      "sha256": "411e6478542c7ddb125970e835b3e4c34d15a260e77c425bd8ed9b4be4792928"
+      "sha256": "6c0f8c4e25b086728c1b57efa8031e08509da1465486614cf9ce8b6929025b59"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/TouchpadOnlyFragment.kt",
+      "sha256": "bbea04b8e1a84c52e29cd0442507251bd0e7d5707def90e2ac3704e73385958c"
+    },
+    {
+      "path": "android/app/src/main/java/com/metallic/chiaki/touchcontrols/TouchpadView.kt",
+      "sha256": "b65d5ff4396d1f1496a7d4f1c6dc36f853479225bf2dc93d670777d3e3021436"
+    },
+    {
+      "path": "android/app/src/main/res/drawable-nodpi/wheel_skin_gt3.png",
+      "sha256": "03decab2e31fe51cab7a5634f84c6c972722759264caf4cb9fe94ce214b304a4"
+    },
+    {
+      "path": "android/app/src/main/res/drawable-nodpi/wheel_skin_rally.png",
+      "sha256": "d191f7acb1a796ab78b4018fcc11d6208495404d0c94aa3f29378b965ccc78fe"
+    },
+    {
+      "path": "android/app/src/main/res/drawable-nodpi/wheel_skin_wood.png",
+      "sha256": "78c14afb4fb3c4a79c8a14c2ec0428b03237feb5e319aa7699bbd0eca402cf9d"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/bg_hud_chip_active.xml",
+      "sha256": "ed16207aa489a044e27441c28e706ace143ad257044971c9d307c00c7ff2dc79"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/bg_hud_chip_idle.xml",
+      "sha256": "007e4fa2f5e6edaff92b284102970658e421181536b80af00623f9e65e24e106"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/bg_hud_pill.xml",
+      "sha256": "9142639855581c7ef883141e12fa0994411916393665d2feffc0a629d34446fa"
     },
     {
       "path": "android/app/src/main/res/layout/fragment_controls.xml",
-      "sha256": "aff2cd19ce2f2ddc4d19a4d8c533ce941516a2bc55a1245ea56d0c7eded2b7a9"
+      "sha256": "5b89ad976cfbb2f2544743ea6fbcc456b8bac40fd95c70bfea340b76eb58d3a2"
+    },
+    {
+      "path": "android/app/src/main/res/values/colors.xml",
+      "sha256": "01b04e70cdbd75d719da8fcd03ce3a907c1345a8653637e38711155f5c4593ec"
     },
     {
       "path": "android/app/src/main/res/values/strings.xml",
-      "sha256": "5488f66481475aecfa6c454adc760160877108e21f591aa194b74f28e20507b2"
+      "sha256": "12abfc1dac45a667212fb07ebde919728175ab0ed596ccbc765aa84a1c9507d4"
     }
   ]
 }

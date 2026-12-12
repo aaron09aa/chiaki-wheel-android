@@ -6,7 +6,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
-import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -57,15 +56,11 @@ class ButtonView @JvmOverloads constructor(
 		drawable?.draw(canvas)
 	}
 
-	/**
-	 * If this button overlaps with others in the same layout,
-	 * let the one whose center is closest to the touch handle it.
-	 */
 	private fun bestFittingTouchView(x: Float, y: Float): View
 	{
 		val loc = locationOnScreen + Vector(x, y)
 		return (parent as? ViewGroup)?.children?.filter {
-			it is ButtonView
+			it is ButtonView && it.isShown
 		}?.filter {
 			val pos = it.locationOnScreen
 			loc.x >= pos.x && loc.x < pos.x + it.width && loc.y >= pos.y && loc.y < pos.y + it.height
@@ -79,11 +74,13 @@ class ButtonView @JvmOverloads constructor(
 		when(event.actionMasked)
 		{
 			MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+				if(event.actionMasked == MotionEvent.ACTION_DOWN)
+					requestUnbufferedDispatch(event)
 				if(bestFittingTouchView(event.getX(event.actionIndex), event.getY(event.actionIndex)) != this)
 					return false
 				buttonPressed = true
 			}
-			MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+			MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
 				buttonPressed = false
 			}
 		}

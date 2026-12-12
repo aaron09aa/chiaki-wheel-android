@@ -17,6 +17,12 @@ class TouchTracker
 
 	private var pointerId: Int? = null
 
+	fun reset()
+	{
+		pointerId = null
+		currentPosition = null
+	}
+
 	fun touchEvent(event: MotionEvent)
 	{
 		when(event.actionMasked)
@@ -47,10 +53,10 @@ class TouchTracker
 
 			MotionEvent.ACTION_MOVE ->
 			{
-				val pointerId = pointerId
-				if(pointerId != null)
+				val activeId = pointerId
+				if(activeId != null)
 				{
-					val pointerIndex = event.findPointerIndex(pointerId)
+					val pointerIndex = event.findPointerIndex(activeId)
 					if(pointerIndex >= 0)
 						currentPosition = Vector(event.getX(pointerIndex), event.getY(pointerIndex))
 				}

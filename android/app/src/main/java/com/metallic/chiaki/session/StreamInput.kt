@@ -2,6 +2,7 @@ package com.metallic.chiaki.session
 
 import android.content.Context
 import android.hardware.*
+import android.os.SystemClock
 import android.view.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleObserver
@@ -14,38 +15,64 @@ class StreamInput(val context: Context, val preferences: Preferences)
 {
 	var controllerStateChangedCallback: ((ControllerState) -> Unit)? = null
 
-	val controllerState: ControllerState get()
-	{
-		val controllerState = sensorControllerState or keyControllerState or motionControllerState
+	private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+	private var cachedRotation: Int = Surface.ROTATION_90
+	private var lastRotationCheckMs: Long = 0L
 
-		val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-		@Suppress("DEPRECATION")
-		when(windowManager.defaultDisplay.rotation)
+	/** When true (default in wheel mode), phone motion sensors are muted/unregistered so they do not flood 750 callbacks/sec on the UI thread. */
+	var motionPausedForWheel: Boolean = false
+		set(value)
 		{
-			Surface.ROTATION_90 -> {
-				controllerState.accelX *= -1.0f
-				controllerState.accelZ *= -1.0f
-				controllerState.gyroX *= -1.0f
-				controllerState.gyroZ *= -1.0f
-				controllerState.orientX *= -1.0f
-				controllerState.orientZ *= -1.0f
+			if(field != value)
+			{
+				field = value
+				updateSensorRegistration()
 			}
-			else -> {}
 		}
 
-		// prioritize motion controller's l2 and r2 over key
-		// (some controllers send only key, others both but key earlier than full press)
-		if(motionControllerState.l2State > 0U)
-			controllerState.l2State = motionControllerState.l2State
-		if(motionControllerState.r2State > 0U)
-			controllerState.r2State = motionControllerState.r2State
+	private var isLifecycleResumed = false
+	private var sensorsRegistered = false
+	private var lastSensorDispatchMs = 0L
 
-		return controllerState or touchControllerState
+	private fun getDisplayRotationCached(): Int
+	{
+		val now = SystemClock.uptimeMillis()
+		if(now - lastRotationCheckMs > 500L)
+		{
+			lastRotationCheckMs = now
+			@Suppress("DEPRECATION")
+			cachedRotation = windowManager.defaultDisplay.rotation
+		}
+		return cachedRotation
 	}
 
-	private val sensorControllerState = ControllerState() // from Motion Sensors
-	private val keyControllerState = ControllerState() // from KeyEvents
-	private val motionControllerState = ControllerState() // from MotionEvents
+	val controllerState: ControllerState get()
+	{
+		val activeSensorState = if(motionPausedForWheel) idleSensorControllerState else sensorControllerState
+		val combined = activeSensorState or keyControllerState or motionControllerState
+
+		if(!motionPausedForWheel && getDisplayRotationCached() == Surface.ROTATION_90)
+		{
+			combined.accelX *= -1.0f
+			combined.accelZ *= -1.0f
+			combined.gyroX *= -1.0f
+			combined.gyroZ *= -1.0f
+			combined.orientX *= -1.0f
+			combined.orientZ *= -1.0f
+		}
+
+		if(motionControllerState.l2State > 0U)
+			combined.l2State = motionControllerState.l2State
+		if(motionControllerState.r2State > 0U)
+			combined.r2State = motionControllerState.r2State
+
+		return combined or touchControllerState
+	}
+
+	private val idleSensorControllerState = ControllerState()
+	private val sensorControllerState = ControllerState()
+	private val keyControllerState = ControllerState()
+	private val motionControllerState = ControllerState()
 	var touchControllerState = ControllerState()
 		set(value)
 		{
@@ -58,6 +85,8 @@ class StreamInput(val context: Context, val preferences: Preferences)
 	private val sensorEventListener = object: SensorEventListener {
 		override fun onSensorChanged(event: SensorEvent)
 		{
+			if(motionPausedForWheel)
+				return
 			when(event.sensor.type)
 			{
 				Sensor.TYPE_ACCELEROMETER -> {
@@ -80,18 +109,25 @@ class StreamInput(val context: Context, val preferences: Preferences)
 				}
 				else -> return
 			}
-			controllerStateUpdated()
+			// Coalesce 3-sensor bursts to max ~120 Hz JNI dispatches so touch events are never starved
+			val now = SystemClock.uptimeMillis()
+			if(now - lastSensorDispatchMs >= 8L)
+			{
+				lastSensorDispatchMs = now
+				controllerStateUpdated()
+			}
 		}
 
 		override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
 	}
 
-	private val motionLifecycleObserver = object: LifecycleObserver {
-		@OnLifecycleEvent(Lifecycle.Event.ON_RESUME)
-		fun onResume()
+	private fun updateSensorRegistration()
+	{
+		val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+		val shouldRegister = isLifecycleResumed && preferences.motionEnabled && !motionPausedForWheel
+		if(shouldRegister && !sensorsRegistered)
 		{
-			val samplingPeriodUs = 4000
-			val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+			val samplingPeriodUs = SensorManager.SENSOR_DELAY_GAME
 			listOfNotNull(
 				sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER),
 				sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE),
@@ -99,20 +135,34 @@ class StreamInput(val context: Context, val preferences: Preferences)
 			).forEach {
 				sensorManager.registerListener(sensorEventListener, it, samplingPeriodUs)
 			}
+			sensorsRegistered = true
+		}
+		else if(!shouldRegister && sensorsRegistered)
+		{
+			sensorManager.unregisterListener(sensorEventListener)
+			sensorsRegistered = false
+		}
+	}
+
+	private val motionLifecycleObserver = object: LifecycleObserver {
+		@OnLifecycleEvent(Lifecycle.Event.ON_RESUME)
+		fun onResume()
+		{
+			isLifecycleResumed = true
+			updateSensorRegistration()
 		}
 
 		@OnLifecycleEvent(Lifecycle.Event.ON_PAUSE)
 		fun onPause()
 		{
-			val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-			sensorManager.unregisterListener(sensorEventListener)
+			isLifecycleResumed = false
+			updateSensorRegistration()
 		}
 	}
 
 	fun observe(lifecycleOwner: LifecycleOwner)
 	{
-		if(preferences.motionEnabled)
-			lifecycleOwner.lifecycle.addObserver(motionLifecycleObserver)
+		lifecycleOwner.lifecycle.addObserver(motionLifecycleObserver)
 	}
 
 	private fun controllerStateUpdated()
@@ -122,7 +172,6 @@ class StreamInput(val context: Context, val preferences: Preferences)
 
 	fun dispatchKeyEvent(event: KeyEvent): Boolean
 	{
-		//Log.i("StreamSession", "key event $event")
 		if(event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP)
 			return false
 
@@ -130,21 +179,18 @@ class StreamInput(val context: Context, val preferences: Preferences)
 		{
 			KeyEvent.KEYCODE_BUTTON_L2 -> {
 				keyControllerState.l2State = if(event.action == KeyEvent.ACTION_DOWN) UByte.MAX_VALUE else 0U
+				controllerStateUpdated()
 				return true
 			}
 			KeyEvent.KEYCODE_BUTTON_R2 -> {
 				keyControllerState.r2State = if(event.action == KeyEvent.ACTION_DOWN) UByte.MAX_VALUE else 0U
+				controllerStateUpdated()
 				return true
 			}
 		}
 
 		val buttonMask: UInt = when(event.keyCode)
 		{
-			// dpad handled by MotionEvents
-			//KeyEvent.KEYCODE_DPAD_LEFT -> ControllerState.BUTTON_DPAD_LEFT
-			//KeyEvent.KEYCODE_DPAD_RIGHT -> ControllerState.BUTTON_DPAD_RIGHT
-			//KeyEvent.KEYCODE_DPAD_UP -> ControllerState.BUTTON_DPAD_UP
-			//KeyEvent.KEYCODE_DPAD_DOWN -> ControllerState.BUTTON_DPAD_DOWN
 			KeyEvent.KEYCODE_BUTTON_A -> if(swapCrossMoon) ControllerState.BUTTON_MOON else ControllerState.BUTTON_CROSS
 			KeyEvent.KEYCODE_BUTTON_B -> if(swapCrossMoon) ControllerState.BUTTON_CROSS else ControllerState.BUTTON_MOON
 			KeyEvent.KEYCODE_BUTTON_X -> if(swapCrossMoon) ControllerState.BUTTON_PYRAMID else ControllerState.BUTTON_BOX
@@ -199,7 +245,6 @@ class StreamInput(val context: Context, val preferences: Preferences)
 					ControllerState.BUTTON_DPAD_UP).inv() or
 					dpadButtons
 		}
-		//Log.i("StreamSession", "motionEvent => $motionControllerState")
 		controllerStateUpdated()
 		return true
 	}

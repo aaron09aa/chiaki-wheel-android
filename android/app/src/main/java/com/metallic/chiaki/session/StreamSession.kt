@@ -30,6 +30,12 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
 
 	private var surfaceTexture: SurfaceTexture? = null
 	private var surface: Surface? = null
+	var lowLatencyEnabled: Boolean = true
+		set(value)
+		{
+			field = value
+			session?.setLowLatency(value)
+		}
 
 	init
 	{
@@ -59,6 +65,7 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
 		try
 		{
 			val session = Session(connectInfo, logManager.createNewFile().file.absolutePath, logVerbose)
+			session.setLowLatency(lowLatencyEnabled)
 			_state.value = StreamStateConnecting
 			session.eventCallback = this::eventCallback
 			session.start()
@@ -143,5 +150,13 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
 	fun setLoginPin(pin: String)
 	{
 		session?.setLoginPin(pin)
+	}
+
+	fun getVideoStats(): Pair<Int, Float>
+	{
+		val packed = session?.getVideoStatsPacked() ?: 0L
+		val fps = (packed ushr 32).toInt()
+		val decodeMs = (packed and 0xFFFFFFFFL).toFloat() / 1000.0f
+		return fps to decodeMs
 	}
 }

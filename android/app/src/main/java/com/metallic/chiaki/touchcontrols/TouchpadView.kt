@@ -61,6 +61,7 @@ class TouchpadView @JvmOverloads constructor(
 
 	private val _controllerState = MutableStateFlow(state.copy())
 	val controllerState: StateFlow<ControllerState> get() = _controllerState.asStateFlow()
+	var directStateChangedCallback: ((ControllerState) -> Unit)? = null
 
 	private var shortPressingTouches = listOf<Touch>()
 	private val shortButtonPressLiftRunnable = Runnable {
@@ -162,6 +163,8 @@ class TouchpadView @JvmOverloads constructor(
 	private fun triggerStateChanged()
 	{
 		invalidate()
-		_controllerState.value = state.copy()
+		val snap = state.copy()
+		_controllerState.value = snap
+		directStateChangedCallback?.invoke(snap)
 	}
 }

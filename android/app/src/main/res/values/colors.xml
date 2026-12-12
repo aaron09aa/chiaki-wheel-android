@@ -11,8 +11,8 @@
     <color name="floating_action_button_speed_dial_background">#fafafa</color>
     <color name="floating_action_button_speed_dial_tint">#333333</color>
 
-    <color name="control_primary">#22ffffff</color>
-    <color name="control_pressed">#88ffffff</color>
+    <color name="control_primary">#ffffff</color>
+    <color name="control_pressed">#ff22d3ee</color>
 
     <color name="item_delete_background">#B71C1C</color>
 </resources>

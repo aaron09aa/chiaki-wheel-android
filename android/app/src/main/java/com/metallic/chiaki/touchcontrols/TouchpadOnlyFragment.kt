@@ -21,6 +21,10 @@ class TouchpadOnlyFragment : TouchControlsFragment()
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
 		FragmentTouchpadOnlyBinding.inflate(inflater, container, false).let {
 			_binding = it
+			it.touchpadView.directStateChangedCallback = { tpState ->
+				touchpadControllerState = tpState
+				emitDirectCombinedState()
+			}
 			_controllerStateSource.value =
 				combine(_ownControllerStateFlow, binding.touchpadView.controllerState) { a, b -> a or b }
 			it.root
@@ -32,15 +36,5 @@ class TouchpadOnlyFragment : TouchControlsFragment()
 		touchpadOnlyEnabled?.observe(viewLifecycleOwner, Observer {
 			view.visibility = if(it) View.VISIBLE else View.GONE
 		})
-	}
-
-	private fun buttonStateChanged(buttonMask: UInt) = { pressed: Boolean ->
-		ownControllerState = ownControllerState.copy().apply {
-			buttons =
-				if(pressed)
-					buttons or buttonMask
-				else
-					buttons and buttonMask.inv()
-		}
 	}
 }

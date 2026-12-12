@@ -4,14 +4,13 @@ package com.metallic.chiaki.stream
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
-import android.app.AlertDialog
 import android.graphics.Matrix
 import android.os.*
 import android.view.*
 import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
-import androidx.lifecycle.lifecycleScope
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -29,12 +28,9 @@ import com.metallic.chiaki.lib.ConnectInfo
 import com.metallic.chiaki.lib.ConnectVideoProfile
 import com.metallic.chiaki.lib.ControllerState
 import com.metallic.chiaki.session.*
-import com.metallic.chiaki.touchcontrols.DefaultTouchControlsFragment
+import com.metallic.chiaki.touchcontrols.StreamHostCallbacks
 import com.metallic.chiaki.touchcontrols.TouchControlsFragment
 import com.metallic.chiaki.touchcontrols.TouchpadOnlyFragment
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlin.math.min
 
 private sealed class DialogContents
@@ -42,7 +38,7 @@ private object StreamQuitDialog: DialogContents()
 private object CreateErrorDialog: DialogContents()
 private object PinRequestDialog: DialogContents()
 
-class StreamActivity : AppCompatActivity()
+class StreamActivity : AppCompatActivity(), StreamHostCallbacks
 {
 	companion object
 	{
@@ -71,10 +67,20 @@ class StreamActivity : AppCompatActivity()
 			StreamViewModel(application, connectInfo)
 		})[StreamViewModel::class.java]
 
+		val wheelLayoutPrefs = getSharedPreferences("wheel_layout", MODE_PRIVATE)
+		viewModel.session.lowLatencyEnabled = wheelLayoutPrefs.getBoolean("low_latency_video", true)
+
+		supportFragmentManager.fragments.forEach { wireTouchFragment(it) }
+
 		viewModel.input.observe(this)
 
 		binding = ActivityStreamBinding.inflate(layoutInflater)
 		setContentView(binding.root)
+
+		if(wheelLayoutPrefs.getBoolean("high_refresh_120hz", true))
+		{
+			applyPreferredHighRefreshRate(true)
+		}
 
 		WindowCompat.setDecorFitsSystemWindows(window, false)
 		insetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -121,7 +127,6 @@ class StreamActivity : AppCompatActivity()
 			}
 		}
 
-		//viewModel.session.attachToTextureView(textureView)
 		viewModel.session.attachToSurfaceView(binding.surfaceView)
 		viewModel.session.state.observe(this, Observer { this.stateChanged(it) })
 		adjustStreamViewAspect()
@@ -142,34 +147,116 @@ class StreamActivity : AppCompatActivity()
 		}
 	}
 
-	private var controlsJob: Job? = null
-	private var touchpadJob: Job? = null
 	private var controlsState = ControllerState()
 	private var touchpadState = ControllerState()
 
-	override fun onAttachFragment(fragment: Fragment)
+	private fun wireTouchFragment(fragment: Fragment)
 	{
-		super.onAttachFragment(fragment)
+		if(!::viewModel.isInitialized)
+			return
 		if(fragment is TouchControlsFragment)
 		{
 			fragment.onScreenControlsEnabled = viewModel.onScreenControlsEnabled
 			if(fragment is TouchpadOnlyFragment)
 			{
 				fragment.touchpadOnlyEnabled = viewModel.touchpadOnlyEnabled
-				touchpadJob?.cancel()
-				touchpadJob = fragment.controllerState.onEach {
-					touchpadState = it
+				fragment.directControllerStateCallback = { state ->
+					touchpadState = state
 					viewModel.input.touchControllerState = controlsState or touchpadState
-				}.launchIn(lifecycleScope)
+				}
 			}
 			else
 			{
-				controlsJob?.cancel()
-				controlsJob = fragment.controllerState.onEach {
-					controlsState = it
+				fragment.directControllerStateCallback = { state ->
+					controlsState = state
 					viewModel.input.touchControllerState = controlsState or touchpadState
-				}.launchIn(lifecycleScope)
+				}
 			}
+		}
+	}
+
+	@Suppress("DEPRECATION")
+	override fun onAttachFragment(fragment: Fragment)
+	{
+		super.onAttachFragment(fragment)
+		wireTouchFragment(fragment)
+	}
+
+	// =========================================================================
+	// StreamHostCallbacks (120Hz UI, Low-Latency NDK, Sensor Policy & Display)
+	// =========================================================================
+	override fun onLowLatencyChanged(enabled: Boolean)
+	{
+		if(::viewModel.isInitialized)
+			viewModel.session.lowLatencyEnabled = enabled
+	}
+
+	override fun onPauseSensorsChanged(paused: Boolean)
+	{
+		if(::viewModel.isInitialized)
+			viewModel.input.motionPausedForWheel = paused
+	}
+
+	override fun onHighRefreshChanged(enabled: Boolean)
+	{
+		applyPreferredHighRefreshRate(enabled)
+	}
+
+	override fun getDisplayModeIndex(): Int
+	{
+		if(!::binding.isInitialized)
+			return 0
+		val ids = intArrayOf(
+			R.id.display_mode_normal_button,
+			R.id.display_mode_zoom_button,
+			R.id.display_mode_stretch_button
+		)
+		return ids.indexOf(binding.displayModeToggle.checkedButtonId).coerceAtLeast(0)
+	}
+
+	override fun setDisplayModeIndex(index: Int)
+	{
+		if(!::binding.isInitialized)
+			return
+		val ids = intArrayOf(
+			R.id.display_mode_normal_button,
+			R.id.display_mode_zoom_button,
+			R.id.display_mode_stretch_button
+		)
+		val targetId = ids.getOrElse(index) { R.id.display_mode_normal_button }
+		binding.displayModeToggle.check(targetId)
+	}
+
+	override fun getVideoStats(): Pair<Int, Float>
+	{
+		if(!::viewModel.isInitialized)
+			return 0 to 0f
+		return viewModel.session.getVideoStats()
+	}
+
+	private fun applyPreferredHighRefreshRate(enableHighRefresh: Boolean)
+	{
+		if(Build.VERSION.SDK_INT < Build.VERSION_CODES.M)
+			return
+		@Suppress("DEPRECATION")
+		val display = windowManager.defaultDisplay ?: return
+		val currentMode = display.mode
+		val modes = display.supportedModes
+		val chosen = if(enableHighRefresh)
+		{
+			modes.filter {
+				it.physicalWidth == currentMode.physicalWidth &&
+					it.physicalHeight == currentMode.physicalHeight
+			}.maxByOrNull { it.refreshRate } ?: modes.maxByOrNull { it.refreshRate }
+		}
+		else null
+
+		val attrs = window.attributes
+		val targetModeId = chosen?.modeId ?: 0
+		if(attrs.preferredDisplayModeId != targetModeId)
+		{
+			attrs.preferredDisplayModeId = targetModeId
+			window.attributes = attrs
 		}
 	}
 
@@ -184,13 +271,6 @@ class StreamActivity : AppCompatActivity()
 	{
 		super.onPause()
 		viewModel.session.pause()
-	}
-
-	override fun onDestroy()
-	{
-		super.onDestroy()
-		controlsJob?.cancel()
-		touchpadJob?.cancel()
 	}
 
 	private fun reconnect()
@@ -265,7 +345,7 @@ class StreamActivity : AppCompatActivity()
 					{
 						dialog?.dismiss()
 						val reasonStr = state.reasonString
-						val dialog = MaterialAlertDialogBuilder(this)
+						val newDialog = MaterialAlertDialogBuilder(this)
 							.setMessage(getString(R.string.alert_message_session_quit, state.reason.toString())
 									+ (if(reasonStr != null) "\n$reasonStr" else ""))
 							.setPositiveButton(R.string.action_reconnect) { _, _ ->
@@ -281,8 +361,9 @@ class StreamActivity : AppCompatActivity()
 								finish()
 							}
 							.create()
+						dialog = newDialog
 						dialogContents = StreamQuitDialog
-						dialog.show()
+						newDialog.show()
 					}
 					else
 						finish()
@@ -294,7 +375,7 @@ class StreamActivity : AppCompatActivity()
 				if(dialogContents != CreateErrorDialog)
 				{
 					dialog?.dismiss()
-					val dialog = MaterialAlertDialogBuilder(this)
+					val newDialog = MaterialAlertDialogBuilder(this)
 						.setMessage(getString(R.string.alert_message_session_create_error, state.error.errorCode.toString()))
 						.setOnDismissListener {
 							dialog = null
@@ -302,8 +383,9 @@ class StreamActivity : AppCompatActivity()
 						}
 						.setNegativeButton(R.string.action_quit_session) { _, _ -> }
 						.create()
+					dialog = newDialog
 					dialogContents = CreateErrorDialog
-					dialog.show()
+					newDialog.show()
 				}
 			}
 
@@ -316,7 +398,7 @@ class StreamActivity : AppCompatActivity()
 					val view = layoutInflater.inflate(R.layout.dialog_login_pin, null)
 					val pinEditText = view.findViewById<EditText>(R.id.pinEditText)
 
-					val dialog = MaterialAlertDialogBuilder(this)
+					val newDialog = MaterialAlertDialogBuilder(this)
 						.setMessage(
 							if(state.pinIncorrect)
 								R.string.alert_message_login_pin_request_incorrect
@@ -336,11 +418,12 @@ class StreamActivity : AppCompatActivity()
 							finish()
 						}
 						.create()
+					dialog = newDialog
 					dialogContents = PinRequestDialog
-					dialog.show()
+					newDialog.show()
 				}
 			}
-			else ->{}
+			else -> {}
 		}
 	}
 
@@ -364,48 +447,6 @@ class StreamActivity : AppCompatActivity()
 	}
 
 	private fun adjustStreamViewAspect() = adjustSurfaceViewAspect()
-
-	internal fun showVideoOptions()
-	{
-		MaterialAlertDialogBuilder(this)
-			.setTitle("Pantalla y resolución")
-			.setItems(arrayOf("Modo de pantalla", "Resolución de la próxima conexión")) { _, option ->
-				if(option == 0)
-					showDisplayModes()
-				else
-					showResolutionOptions()
-			}
-			.setNegativeButton("Cerrar", null)
-			.show()
-	}
-
-	private fun showDisplayModes()
-	{
-		val ids = intArrayOf(R.id.display_mode_normal_button, R.id.display_mode_zoom_button,
-			R.id.display_mode_stretch_button)
-		MaterialAlertDialogBuilder(this)
-			.setTitle("Modo de pantalla")
-			.setSingleChoiceItems(arrayOf("Ajustar", "Llenar (recorta la imagen)", "Estirar"),
-				ids.indexOf(binding.displayModeToggle.checkedButtonId)) { _, index ->
-				binding.displayModeToggle.check(ids[index])
-			}
-			.setPositiveButton("Listo", null)
-			.show()
-	}
-
-	private fun showResolutionOptions()
-	{
-		val preferences = Preferences(this)
-		val resolutions = Preferences.Resolution.values()
-		MaterialAlertDialogBuilder(this)
-			.setTitle("Resolución de la próxima conexión")
-			.setSingleChoiceItems(resolutions.map { it.value }.toTypedArray(),
-				resolutions.indexOf(preferences.resolution)) { _, index ->
-				preferences.resolution = resolutions[index]
-			}
-			.setPositiveButton("Listo", null)
-			.show()
-	}
 
 	override fun dispatchKeyEvent(event: KeyEvent) = viewModel.input.dispatchKeyEvent(event) || super.dispatchKeyEvent(event)
 	override fun onGenericMotionEvent(event: MotionEvent) = viewModel.input.onGenericMotionEvent(event) || super.onGenericMotionEvent(event)
@@ -435,7 +476,7 @@ class TextureViewTransform(private val videoProfile: ConnectVideoProfile, privat
 	private val contentHeight : Float get() = videoProfile.height.toFloat()
 	val viewWidth : Float get() = textureView.width.toFloat()
 	val viewHeight : Float get() = textureView.height.toFloat()
-	private val contentAspect : Float get() =  contentHeight / contentWidth
+	private val contentAspect : Float get() = contentHeight / contentWidth
 
 	fun resolutionFor(mode: TransformMode): Resolution
 		= when(mode)
@@ -465,6 +506,5 @@ class TextureViewTransform(private val videoProfile: ConnectVideoProfile, privat
 		else
 			Resolution(viewHeight / contentAspect, viewHeight)
 }
-
 
 data class Resolution(val width: Float, val height: Float)

@@ -93,6 +93,8 @@ private class ChiakiNative
 		@JvmStatic external fun sessionSetSurface(ptr: Long, surface: Surface?)
 		@JvmStatic external fun sessionSetControllerState(ptr: Long, controllerState: ControllerState)
 		@JvmStatic external fun sessionSetLoginPin(ptr: Long, pin: String)
+		@JvmStatic external fun sessionSetLowLatency(ptr: Long, enabled: Boolean)
+		@JvmStatic external fun sessionGetVideoStats(ptr: Long): Long
 		@JvmStatic external fun discoveryServiceCreate(result: CreateResult, options: DiscoveryServiceOptions, javaService: DiscoveryService)
 		@JvmStatic external fun discoveryServiceFree(ptr: Long)
 		@JvmStatic external fun discoveryServiceWakeup(ptr: Long, host: String, userCredential: Long, ps5: Boolean)
@@ -391,6 +393,15 @@ class Session(connectInfo: ConnectInfo, logFile: String?, logVerbose: Boolean)
 	{
 		ChiakiNative.sessionSetLoginPin(nativePtr, pin)
 	}
+
+	fun setLowLatency(enabled: Boolean)
+	{
+		if(nativePtr != 0L)
+			ChiakiNative.sessionSetLowLatency(nativePtr, enabled)
+	}
+
+	fun getVideoStatsPacked(): Long =
+		if(nativePtr != 0L) ChiakiNative.sessionGetVideoStats(nativePtr) else 0L
 }
 
 data class DiscoveryHost(
